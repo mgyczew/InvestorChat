@@ -1,13 +1,13 @@
-﻿version: '3.8'
+version: '3.8'
 
 services:
   postgres:
     image: postgres:17-alpine
     container_name: investorchat_postgres
     environment:
-      POSTGRES_DB: investorchat
-      POSTGRES_USER: investorchat
-      POSTGRES_PASSWORD: investorchat_dev_password
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
       - "5433:5432"
     volumes:
@@ -24,11 +24,12 @@ services:
       dockerfile: Dockerfile
     container_name: investorchat_app
     environment:
-      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=investorchat;Username=investorchat;Password=investorchat_dev_password"
-      ASPNETCORE_HTTP_PORTS: 8080
-      Jwt__Issuer: "InvestorChat"
-      Jwt__Audience: "InvestorChatUsers"
-      Jwt__Key: "InvestorChat-docker-development-only-key-change-for-production"
+      ConnectionStrings__DefaultConnection: ${ConnectionStrings__DefaultConnection}
+      ASPNETCORE_HTTP_PORTS: ${ASPNETCORE_HTTP_PORTS}
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT}
+      Jwt__Issuer: ${Jwt__Issuer}
+      Jwt__Audience: ${Jwt__Audience}
+      Jwt__Key: ${Jwt__Key}
     ports:
       - "8080:8080"
     depends_on:

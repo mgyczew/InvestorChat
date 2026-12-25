@@ -37,3 +37,7 @@ Thumbs.db
 *.nupkg
 *.snupkg
 publish/
+
+# Environment variables
+.env
+.env.local
