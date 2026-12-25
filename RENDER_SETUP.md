@@ -1,113 +1,184 @@
 # Deployment do Render.com (Reducer)
 
-## Konfiguracja bazy danych
+## ? WiadomoúÊ: Baza SQLite wbudowana!
 
-### 1. Utw√≥rz PostgreSQL Database na Render.com
-
-1. Zaloguj siƒô do [Render Dashboard](https://dashboard.render.com)
-2. Kliknij **New +** ‚Üí **PostgreSQL**
-3. Wype≈Çnij formularz:
-   - **Name**: `investorchat-db`
-   - **Database**: `investorchat`
-   - **User**: `investorchat`
-   - Render wygeneruje password - skopiuj go!
-   - **Region**: Wybierz ten sam co dla Web Service
-   - **Pricing Tier**: Free tier jest ok dla development
-
-4. Po utworzeniu, skopiuj **Internal Database URL** (bƒôdzie potrzebny)
+Nie musisz tworzyÊ osobnej bazy danych! Aplikacja uøywa **SQLite** z automatycznπ persystencjπ.
 
 ---
 
-## Konfiguracja Web Service
+## ?? Setup na Render.com - Superprosty!
 
-### 2. Utw√≥rz Web Service na Render.com
+### 1. UtwÛrz Web Service na Render.com
 
-1. Kliknij **New +** ‚Üí **Web Service**
-2. Po≈ÇƒÖcz GitHub repo:
-   - **Repository**: `mgyczew/InvestorChat`
-   - **Branch**: `main`
+1. Zaloguj siÍ do [Render Dashboard](https://dashboard.render.com)
+2. Kliknij **New +** õ **Web Service**
+3. Po≥πcz GitHub repo:
+   - **Repository**: \mgyczew/InvestorChat\
+   - **Branch**: \main\
 
-3. Wype≈Çnij formularz:
-   - **Name**: `investorchat-app`
-   - **Region**: Ten sam co baza danych!
+4. Wype≥nij formularz:
+   - **Name**: \investorchat-app\
+   - **Region**: Dowolny (zalecam EU)
    - **Runtime**: Docker
-   - **Build Command**: (pozostaw puste - Dockerfile ma to)
-   - **Start Command**: (pozostaw puste - Dockerfile ma to)
+   - **Build Command**: (pozostaw puste)
+   - **Start Command**: (pozostaw puste)
 
 ---
 
-### 3. Ustawienia zmiennych ≈õrodowiskowych
+### 2. Ustaw zmienne úrodowiskowe
 
-Przejd≈∫ do **Environment** w ustawieniach Web Service i dodaj:
+Przejdü do **Environment** w ustawieniach Web Service i dodaj:
 
-| Variable | Warto≈õƒá |
-|----------|---------|
-| `ConnectionStrings__DefaultConnection` | `Host=<DB_HOSTNAME>;Port=5432;Database=investorchat;Username=investorchat;Password=<DB_PASSWORD>` |
-| `Jwt__Issuer` | `InvestorChat` |
-| `Jwt__Audience` | `InvestorChatUsers` |
-| `Jwt__Key` | Wygeneruj losowy ciƒÖg min. 32 znaki (np. `your-secret-key-must-be-at-least-32-characters-long`) |
-| `ASPNETCORE_HTTP_PORTS` | `8080` |
-| `ASPNETCORE_ENVIRONMENT` | `Production` |
+| Variable | WartoúÊ | Wymagane? |
+|----------|---------|-----------|
+| \Jwt__Key\ | Silne has≥o min 32 znaki | ? TAK |
+| \Jwt__Issuer\ | \InvestorChat\ | ? TAK |
+| \Jwt__Audience\ | \InvestorChatUsers\ | ? TAK |
+| \ASPNETCORE_ENVIRONMENT\ | \Production\ | ? Opcjonalnie |
 
-**Gdzie znale≈∫ƒá `<DB_HOSTNAME>` i `<DB_PASSWORD>`?**
-- Po utworzeniu PostgreSQL na Render, przejd≈∫ do bazy danych
-- W **Connections** bƒôdzie **Internal Database URL** w formacie:
-  ```
-  postgresql://investorchat:<PASSWORD>@<HOSTNAME>:5432/investorchat
-  ```
-- U≈ºyj `<PASSWORD>` i `<HOSTNAME>` z tego URL
+**Gotowe! To wszystko!** ??
 
 ---
 
-### 4. PowiƒÖ≈º Web Service z bazƒÖ danych
+## ?? Generowanie \Jwt__Key\
 
-1. W ustawieniach Web Service, przejd≈∫ do **Databases**
-2. Dodaj PostgreSQL database (`investorchat-db`)
-3. Render automatycznie ustawi zmienne ≈õrodowiskowe
+Wygeneruj silne has≥o (min 64 znaki). Opcje:
+
+**Opcja 1 - Online (easiest):**
+\\\
+OtwÛrz: https://generate-random.org/
+Liczba znakÛw: 64
+Typ: Uppercase + Lowercase + Numbers
+Skopiuj wynik
+\\\
+
+**Opcja 2 - Terminal PowerShell (Windows):**
+\\\powershell
+-join ((65..90) + (97..122) + (48..57) | Get-Random -Count 64 | % {[char]\})
+\\\
+
+**Opcja 3 - Linux/Mac:**
+\\\ash
+openssl rand -base64 48
+\\\
+
+Wklej wygenerowany ciπg w polu \Jwt__Key\ na Render.
 
 ---
 
-## Deployment
+## ??? Baza danych - SQLite
 
-Po zatwierdzeniu ustawie≈Ñ:
+- ? **Wbudowana** w aplikacji
+- ? **Automatyczne backupy** - Render backupuje volumes
+- ? **Persystentna** - dane przeøywajπ restarty
+- ? **Øadnej konfiguracji** - nie musisz nic robiÊ!
+
+**Gdzie sπ dane?**
+- Plik: \/app/data/investorchat.db\ wewnπtrz kontenera
+- Render automatycznie backupuje volume \data\
+
+---
+
+## ?? Deployment
+
+Po zatwierdzeniu ustawieÒ:
+
 1. Render automatycznie builduje Dockerfile
 2. Uruchamia kontenery
-3. Aplikacja powinna byƒá dostƒôpna pod przypisanym URL (np. `https://investorchat-app.onrender.com`)
+3. SQLite baza siÍ tworzy automatycznie
+4. Migracje wykonujπ siÍ przy starcie
+5. Aplikacja dostÍpna pod URL z Render (np. \https://investorchat-app.onrender.com\)
 
 ---
 
-## Troubleshooting
+## ?? Monitorowanie
 
-### B≈ÇƒÖd: `ConnectionStrings:DefaultConnection is required`
-- Sprawd≈∫ czy `ConnectionStrings__DefaultConnection` jest ustawiony w Environment
-- Zweryfikuj czy Password i Hostname z bazy danych sƒÖ prawid≈Çowe
-- Czekaj 1-2 minuty a≈º DNS siƒô propaguje
-
-### B≈ÇƒÖd: `Jwt:Key must contain at least 32 bytes`
-- `Jwt__Key` musi mieƒá minimum 32 znaki (preferowane 64+)
-- Generuj silne has≈Ça, np: `ChangeMe-ThisIsVeryLongAndStrongPasswordFor32Plus!`
-
-### Baza danych nie reaguje
-- Upewnij siƒô ≈ºe Web Service i Database sƒÖ w tym samym regionie
-- Sprawd≈∫ czy Internal Database URL jest u≈ºywany (nie External)
-- Czekaj na inicjalizacjƒô bazy - mo≈ºe trwaƒá kilka minut
+W Render Dashboard:
+- **Logs** - Logi aplikacji (sprawdzaj tam b≥Ídy)
+- **Metrics** - CPU, Memory, Network
+- **Events** - Historia deploymentÛw
 
 ---
 
-## Local Development (Docker Compose)
+## ?? Troubleshooting
 
-```bash
+### B≥πd: \Jwt:Key must contain at least 32 bytes\
+- \Jwt__Key\ musi mieÊ minimum 32 znaki
+- Wklej d≥uøszy klucz (64+ znakÛw lepiej)
+
+### B≥πd: \Jwt configuration is required\
+- Upewnij siÍ øe ustawi≥eú:
+  - \Jwt__Key\
+  - \Jwt__Issuer\
+  - \Jwt__Audience\
+- Czekaj 1-2 minuty aø Render siÍ restartuje
+
+### Aplikacja restartuje siÍ w kÛ≥ko
+- Sprawdü **Logs** w Render Dashboard
+- Szukaj b≥ÍdÛw w stdout/stderr
+- Upewnij siÍ øe JWT variables sπ ustawione
+
+### Gdzie znaleüÊ dane bazy?
+- Render backupuje volume \/app/data\
+- Moøesz pobraÊ snapshot w panelu (nigdy nie wiesz kiedy siÍ przyda!)
+
+---
+
+## ?? Deployment Updates
+
+Po commitach do \main\:
+1. Render automatycznie detektuje zmiany
+2. Builduje nowy image
+3. Restartuje aplikacjÍ
+4. SQLite dane persystujπ
+
+---
+
+## ?? Local Development (Docker Compose)
+
+\\\ash
+# Start
 docker-compose up --build
-```
 
-Aplikacja bƒôdzie dostƒôpna na `http://localhost:8080`
+# Frontend: http://localhost:8080
+# API health: http://localhost:8080/api/health
+
+# Logs
+docker-compose logs -f app
+
+# Stop
+docker-compose down
+
+# Clean everything
+docker-compose down -v
+\\\
+
+Baza automatycznie w \data/investorchat.db\
 
 ---
 
-## Production Security Notes
+## ?? Security Reminders
 
-‚ö†Ô∏è **WA≈ªNE DLA PRODUCTION:**
-- Zmie≈Ñ `Jwt__Key` na silne, losowe has≈Ço (min 64 znaki)
-- Nie commituj secrets do repo
-- U≈ºyj Render.com Secret Files dla production keys
-- Regularnie rotuj JWT Key i Database Password
+- ? \Jwt__Key\ to secret - nigdy nie commituj go!
+- ? Zmieniaj key raz na miesiπc w production
+- ? Uøywaj HTTPS (Render.com daje certyfikat SSL free)
+- ? Enable backups dla SQLite volume w Render
+
+---
+
+## ?? RÛønica: SQLite vs PostgreSQL
+
+| Cecha | SQLite | PostgreSQL |
+|-------|--------|-----------|
+| Setup | 0 konfiguracji | Wymaga osobnej bazy |
+| Koszt | Free (w container) | Free tier na Render |
+| Persystencja | ? Volume | ? Managed service |
+| Backupy | ? Render backupuje | ? Automatic |
+| Scaling | ? Nie skaluje | ? Skaluje |
+| Performance | Wystarczajπca | Lepsza pod load |
+
+**Dla Render.com Free Tier: SQLite jest idealnym wyborem!** ?
+
+---
+
+Gotowe do deployment! Push \main\ branch i obserwuj logs na Render Dashboard. ??
