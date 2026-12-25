@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: investorchat_postgres
+    environment:
+      POSTGRES_DB: investorchat
+      POSTGRES_USER: investorchat
+      POSTGRES_PASSWORD: investorchat_dev_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U investorchat -d investorchat"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: investorchat_app
+    environment:
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=investorchat;Username=investorchat;Password=investorchat_dev_password"
+      ASPNETCORE_HTTP_PORTS: 8080
+      Jwt__Issuer: "InvestorChat"
+      Jwt__Audience: "InvestorChatUsers"
+      Jwt__Key: "InvestorChat-docker-development-only-key-change-for-production"
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
