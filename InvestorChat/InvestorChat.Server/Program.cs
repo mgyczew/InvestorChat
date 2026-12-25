@@ -72,6 +72,13 @@ app.UseAuthorization();
 
 await app.Services.MigrateDatabaseAsync();
 
+// Seed test user
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await DatabaseSeeder.SeedAsync(dbContext);
+}
+
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 app.MapMarketEndpoints();
 app.MapAuthEndpoints();
