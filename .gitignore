@@ -41,3 +41,6 @@ publish/
 # Environment variables
 .env
 .env.local
+
+# Local docker-compose overrides
+InvestorChat/docker-compose.yml
