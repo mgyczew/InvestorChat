@@ -6,6 +6,7 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: investorchat_app
+    env_file: .env
     environment:
       ASPNETCORE_HTTP_PORTS: ${ASPNETCORE_HTTP_PORTS:-8080}
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
