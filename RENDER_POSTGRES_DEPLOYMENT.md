@@ -7,7 +7,7 @@ The application needs a separate PostgreSQL database. The Docker image contains 
 1. In the Render Dashboard, create a **PostgreSQL** database in the same region as the web service. Wait until its status is **Available**.
 2. Open the database's **Connect** details and copy its **Internal Database URL**.
 3. Open the web service's **Environment** settings and add:
-   - `ConnectionStrings__DefaultConnection` = the copied Internal Database URL
+   - `DATABASE_URL` = the copied Internal Database URL. Alternatively, name it `ConnectionStrings__DefaultConnection`.
    - `Jwt__Key` = a new random secret of at least 32 characters
    - `Jwt__Issuer` = `InvestorChat`
    - `Jwt__Audience` = `InvestorChatUsers`

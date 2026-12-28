@@ -10,13 +10,15 @@ namespace InvestorChat.Tests;
 
 public sealed class DatabaseConnectionConfigurationTests
 {
-    [Fact]
-    public void AddInfrastructure_ConvertsRenderPostgresUrlToNpgsqlConnectionString()
+    [Theory]
+    [InlineData("ConnectionStrings:DefaultConnection")]
+    [InlineData("DATABASE_URL")]
+    public void AddInfrastructure_ConvertsRenderPostgresUrlToNpgsqlConnectionString(string connectionSetting)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:DefaultConnection"] = "postgres://deploy%40user:p%40ss%3Aword@internal-host:5432/investorchat",
+                [connectionSetting] = "postgres://deploy%40user:p%40ss%3Aword@internal-host:5432/investorchat",
                 ["Jwt:Key"] = "test-only-key-with-more-than-thirty-two-bytes",
                 ["Jwt:Issuer"] = "InvestorChat.Tests",
                 ["Jwt:Audience"] = "InvestorChat.Tests"

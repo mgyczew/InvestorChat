@@ -18,10 +18,11 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("DefaultConnection");
+        var connectionString = configuration.GetConnectionString("DefaultConnection")
+            ?? configuration["DATABASE_URL"];
         if (string.IsNullOrWhiteSpace(connectionString))
         {
-            throw new InvalidOperationException("ConnectionStrings:DefaultConnection is required. Configure it with the PostgreSQL connection details.");
+            throw new InvalidOperationException("Set ConnectionStrings__DefaultConnection or DATABASE_URL to the PostgreSQL connection details.");
         }
         connectionString = NormalizeConnectionString(connectionString);
 
