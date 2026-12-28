@@ -69,6 +69,24 @@ public class AuthService
         return result;
     }
 
+    public async Task<AuthResult> ExchangeSsoCodeAsync(string code)
+    {
+        using var response = await _http.PostAsJsonAsync("/sso/exchange", new SsoExchangeRequest(code));
+        var result = await response.Content.ReadFromJsonAsync<AuthResult>();
+        if (!response.IsSuccessStatusCode || result is null || !result.Success ||
+            string.IsNullOrWhiteSpace(result.Token) || string.IsNullOrWhiteSpace(result.UserName))
+        {
+            throw new InvalidOperationException(
+                string.IsNullOrWhiteSpace(result?.Message)
+                    ? "Nie udało się dokończyć logowania Portfolio Hub SSO."
+                    : result.Message);
+        }
+
+        var expiresAtUtc = result.ExpiresAtUtc ?? throw new InvalidOperationException("Brak czasu wygaśnięcia tokenu.");
+        await ApplyTokenAsync(result.Token, result.UserName, expiresAtUtc);
+        return result;
+    }
+
     public async Task LogoutAsync()
     {
         await _jsRuntime.InvokeVoidAsync("sessionStorage.removeItem", StorageKey);
@@ -147,6 +165,7 @@ public class AuthService
     }
 
     private sealed record StoredAuth(string Token, string UserName, DateTimeOffset ExpiresAtUtc);
+    private sealed record SsoExchangeRequest(string Code);
 }
 
 

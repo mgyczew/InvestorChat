@@ -20,7 +20,7 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("DefaultConnection");
         if (string.IsNullOrWhiteSpace(connectionString))
         {
-            connectionString = "Data Source=investorchat.db";
+            connectionString = "Host=localhost;Database=investorchat;Username=investorchat;Password=investorchat;Port=5432";
         }
         var jwt = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
             ?? throw new InvalidOperationException("Jwt configuration is required.");
@@ -29,7 +29,7 @@ public static class DependencyInjection
             throw new InvalidOperationException("Jwt:Key must contain at least 32 bytes, and Jwt:Issuer and Jwt:Audience are required.");
         }
 
-        services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
+        services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IWatchlistRepository, WatchlistRepository>();

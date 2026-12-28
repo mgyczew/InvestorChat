@@ -1,6 +1,24 @@
 version: '3.8'
 
 services:
+  db:
+    image: postgres:17-alpine
+    container_name: investorchat_db
+    environment:
+      POSTGRES_DB: investorchat
+      POSTGRES_USER: investorchat
+      POSTGRES_PASSWORD: investorchat
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U investorchat"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   app:
     build:
       context: .
@@ -13,11 +31,13 @@ services:
       Jwt__Issuer: ${Jwt__Issuer:-InvestorChat}
       Jwt__Audience: ${Jwt__Audience:-InvestorChatUsers}
       Jwt__Key: ${Jwt__Key:-InvestorChat-local-development-only-key-change-for-production-must-be-32-chars-min}
+      ConnectionStrings__DefaultConnection: ${ConnectionStrings__DefaultConnection:-Host=db;Port=5432;Database=investorchat;Username=investorchat;Password=investorchat}
     ports:
       - "8080:8080"
-    volumes:
-      - ./data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
-  data:
+  postgres_data:

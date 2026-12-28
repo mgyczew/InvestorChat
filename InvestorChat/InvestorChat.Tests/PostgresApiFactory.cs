@@ -13,8 +13,11 @@ public sealed class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncL
         "ConnectionStrings__DefaultConnection",
         "Jwt__Key",
         "Jwt__Issuer",
-        "Jwt__Audience"
+        "Jwt__Audience",
+        "PortfolioHubSso__SharedSecret"
     ];
+
+    internal const string PortfolioHubSsoSecret = "test-portfolio-hub-sso-secret-with-at-least-thirty-two-bytes";
     private readonly Dictionary<string, string?> _originalSettings = SettingNames.ToDictionary(name => name, Environment.GetEnvironmentVariable);
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder().WithImage("postgres:17-alpine").Build();
 
@@ -26,6 +29,7 @@ public sealed class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncL
         Environment.SetEnvironmentVariable("Jwt__Key", "test-only-key-with-more-than-thirty-two-bytes");
         Environment.SetEnvironmentVariable("Jwt__Issuer", "InvestorChat.Tests");
         Environment.SetEnvironmentVariable("Jwt__Audience", "InvestorChat.Tests");
+        Environment.SetEnvironmentVariable("PortfolioHubSso__SharedSecret", PortfolioHubSsoSecret);
     }
 
     public new async Task DisposeAsync()

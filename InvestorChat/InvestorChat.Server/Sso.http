@@ -1,0 +1,17 @@
+@baseUrl = https://localhost:7098
+@ticket = paste-a-valid-Portfolio-Hub-HS256-ticket-here
+@exchangeCode = paste-the-code-from-the-302-Location-header-here
+
+### Consume one-time Portfolio Hub ticket (replace @ticket with a valid signed ticket)
+POST {{baseUrl}}/sso/consume
+Content-Type: application/x-www-form-urlencoded
+
+ticket={{ticket}}
+
+### Exchange the one-time callback code for a normal InvestorChat JWT
+POST {{baseUrl}}/sso/exchange
+Content-Type: application/json
+
+{
+  "code": "{{exchangeCode}}"
+}

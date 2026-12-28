@@ -1,7 +1,13 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using InvestorChat.Application.Auth;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.IdentityModel.Tokens;
 using Xunit;
 
 namespace InvestorChat.Tests;
@@ -106,5 +112,78 @@ public sealed class AuthApiTests(PostgresApiFactory factory) : IClassFixture<Pos
 
         Assert.NotNull(symbols);
         Assert.Empty(symbols);
+    }
+
+    [Fact]
+    public async Task PortfolioHubSsoTicketCreatesAnApplicationTokenAndCanOnlyBeUsedOnce()
+    {
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var ticket = CreatePortfolioHubTicket("TestUser");
+
+        using var consumeResponse = await client.PostAsync("/sso/consume", new FormUrlEncodedContent(
+        [
+            new KeyValuePair<string, string>("ticket", ticket)
+        ]));
+
+        Assert.Equal(HttpStatusCode.Redirect, consumeResponse.StatusCode);
+        Assert.StartsWith("/sso/callback?code=", consumeResponse.Headers.Location?.OriginalString);
+        var code = Uri.UnescapeDataString(consumeResponse.Headers.Location!.Query["?code=".Length..]);
+
+        using var exchangeResponse = await client.PostAsJsonAsync("/sso/exchange", new { code });
+        Assert.Equal(HttpStatusCode.OK, exchangeResponse.StatusCode);
+        var result = await exchangeResponse.Content.ReadFromJsonAsync<AuthResult>();
+        Assert.NotNull(result);
+        Assert.True(result.Success);
+        Assert.Equal("TestUser", result.UserName);
+        Assert.NotNull(result.Token);
+        Assert.True(result.ExpiresAtUtc > DateTimeOffset.UtcNow);
+
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", result.Token);
+        var currentUser = await client.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/auth/me");
+        Assert.Equal("TestUser", currentUser.GetProperty("userName").GetString());
+
+        using var codeReplayResponse = await client.PostAsJsonAsync("/sso/exchange", new { code });
+        Assert.Equal(HttpStatusCode.Unauthorized, codeReplayResponse.StatusCode);
+
+        using var ticketReplayResponse = await client.PostAsync("/sso/consume", new FormUrlEncodedContent(
+        [
+            new KeyValuePair<string, string>("ticket", ticket)
+        ]));
+        Assert.Equal(HttpStatusCode.Unauthorized, ticketReplayResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task PortfolioHubSsoRejectsTicketForAnotherSubject()
+    {
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var ticket = CreatePortfolioHubTicket("unapproved-user");
+
+        using var response = await client.PostAsync("/sso/consume", new FormUrlEncodedContent(
+        [
+            new KeyValuePair<string, string>("ticket", ticket)
+        ]));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    private static string CreatePortfolioHubTicket(string subject)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(PostgresApiFactory.PortfolioHubSsoSecret));
+        var credentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256);
+        var claims = new[]
+        {
+            new Claim(JwtRegisteredClaimNames.Sub, subject),
+            new Claim(JwtRegisteredClaimNames.Iat, now.ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64),
+            new Claim(JwtRegisteredClaimNames.Jti, Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_'))
+        };
+        var ticket = new JwtSecurityToken(
+            issuer: "PortfolioHub",
+            audience: "investor-chat",
+            claims: claims,
+            notBefore: null,
+            expires: now.AddSeconds(60).UtcDateTime,
+            signingCredentials: credentials);
+        return new JwtSecurityTokenHandler().WriteToken(ticket);
     }
 }

@@ -11,6 +11,8 @@ builder.WebHost.UseStaticWebAssets();
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddSingleton<IPortfolioHubSsoTicketStore, PortfolioHubSsoTicketStore>();
+builder.Services.AddScoped<IPortfolioHubSsoService, PortfolioHubSsoService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<PortfolioCsvParser>();
 
@@ -82,6 +84,7 @@ using (var scope = app.Services.CreateScope())
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 app.MapMarketEndpoints();
 app.MapAuthEndpoints();
+app.MapSsoEndpoints();
 app.MapWatchlistEndpoints();
 app.MapPortfolioEndpoints();
 app.MapHub<ChatHub>("/chathub").RequireAuthorization();

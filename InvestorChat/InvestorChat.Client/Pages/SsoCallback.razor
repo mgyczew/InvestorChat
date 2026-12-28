@@ -1,0 +1,64 @@
+@page "/sso/callback"
+@inject InvestorChat.Client.Services.AuthService AuthService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Logowanie SSO</PageTitle>
+
+<div class="auth-box">
+    @if (string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <h1>Logowanie Portfolio Hub</h1>
+        <p>Trwa bezpieczne logowanie...</p>
+    }
+    else
+    {
+        <h1>Nie udało się zalogować</h1>
+        <div class="error-box" role="alert">@errorMessage</div>
+        <button class="primary-button" @onclick="GoToLogin">Przejdź do logowania</button>
+    }
+</div>
+
+@code {
+    private string errorMessage = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var callbackUri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
+        var code = GetCode(callbackUri.Query);
+        NavigationManager.NavigateTo("/sso/callback", replace: true);
+
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            errorMessage = "Brak kodu logowania SSO. Wróć do Portfolio Hub i spróbuj ponownie.";
+            return;
+        }
+
+        try
+        {
+            await AuthService.ExchangeSsoCodeAsync(code);
+            NavigationManager.NavigateTo("/chat", replace: true);
+        }
+        catch (InvalidOperationException)
+        {
+            errorMessage = "Kod logowania SSO jest nieprawidłowy lub wygasł. Wróć do Portfolio Hub i spróbuj ponownie.";
+        }
+        catch (HttpRequestException)
+        {
+            errorMessage = "Nie udało się połączyć z usługą logowania. Spróbuj ponownie później.";
+        }
+    }
+
+    private static string? GetCode(string query)
+    {
+        foreach (var item in query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var pair = item.Split('=', 2);
+            if (pair.Length == 2 && Uri.UnescapeDataString(pair[0]) == "code")
+                return Uri.UnescapeDataString(pair[1].Replace('+', ' '));
+        }
+
+        return null;
+    }
+
+    private void GoToLogin() => NavigationManager.NavigateTo("/login");
+}
