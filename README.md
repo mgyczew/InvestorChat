@@ -114,12 +114,12 @@ docker-compose down -v
 
 ### Production Deployment (Render.com)
 
-See [RENDER_SETUP.md](./RENDER_SETUP.md) for detailed instructions.
+See [RENDER_POSTGRES_DEPLOYMENT.md](./RENDER_POSTGRES_DEPLOYMENT.md) for deployment steps. The app requires a separate PostgreSQL database; the Docker container does not include one.
 
 **Quick summary:**
-1. Connect GitHub repo to Render.com
-2. Set \Jwt__Key\, \Jwt__Issuer\, \Jwt__Audience\ variables
-3. Deploy! SQLite handles the rest automatically
+1. Create a Render PostgreSQL database in the same region as the web service.
+2. Set `ConnectionStrings__DefaultConnection` to the database's Internal Database URL.
+3. Set the required JWT environment variables and redeploy.
 
 ## ?? Development
 

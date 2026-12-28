@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: investorchat-app
+    runtime: docker
+    region: frankfurt
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__DefaultConnection
+        fromDatabase:
+          name: investorchat-db
+          property: connectionString
+      - key: Jwt__Issuer
+        value: InvestorChat
+      - key: Jwt__Audience
+        value: InvestorChatUsers
+      - key: Jwt__Key
+        generateValue: true
+
+databases:
+  - name: investorchat-db
+    databaseName: investorchat
+    user: investorchat
+    region: frankfurt
+    plan: free

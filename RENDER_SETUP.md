@@ -1,4 +1,6 @@
-# Deployment do Render.com (Reducer)
+# Render Deployment
+
+**This legacy guide is outdated. Follow [RENDER_POSTGRES_DEPLOYMENT.md](./RENDER_POSTGRES_DEPLOYMENT.md); the app uses PostgreSQL, not an embedded SQLite database.**
 
 ## ? Wiadomoœæ: Baza SQLite wbudowana!
 

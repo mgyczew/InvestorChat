@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using Npgsql;
 
 namespace InvestorChat.Infrastructure;
 
@@ -20,8 +21,10 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("DefaultConnection");
         if (string.IsNullOrWhiteSpace(connectionString))
         {
-            connectionString = "Host=localhost;Database=investorchat;Username=investorchat;Password=investorchat;Port=5432";
+            throw new InvalidOperationException("ConnectionStrings:DefaultConnection is required. Configure it with the PostgreSQL connection details.");
         }
+        connectionString = NormalizeConnectionString(connectionString);
+
         var jwt = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
             ?? throw new InvalidOperationException("Jwt configuration is required.");
         if (Encoding.UTF8.GetByteCount(jwt.Key) < 32 || string.IsNullOrWhiteSpace(jwt.Issuer) || string.IsNullOrWhiteSpace(jwt.Audience))
@@ -68,5 +71,31 @@ public static class DependencyInjection
         services.AddAuthorization();
 
         return services;
+    }
+
+    private static string NormalizeConnectionString(string connectionString)
+    {
+        if (!Uri.TryCreate(connectionString, UriKind.Absolute, out var databaseUri)
+            || (databaseUri.Scheme != "postgres" && databaseUri.Scheme != "postgresql"))
+        {
+            return connectionString;
+        }
+
+        var userInfo = databaseUri.UserInfo.Split(':', 2);
+        var connectionStringBuilder = new NpgsqlConnectionStringBuilder
+        {
+            Host = databaseUri.Host,
+            Port = databaseUri.IsDefaultPort ? 5432 : databaseUri.Port,
+            Database = Uri.UnescapeDataString(databaseUri.AbsolutePath.TrimStart('/')),
+            Username = Uri.UnescapeDataString(userInfo[0]),
+            SslMode = SslMode.Require
+        };
+
+        if (userInfo.Length > 1)
+        {
+            connectionStringBuilder.Password = Uri.UnescapeDataString(userInfo[1]);
+        }
+
+        return connectionStringBuilder.ConnectionString;
     }
 }
