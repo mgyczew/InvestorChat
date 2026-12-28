@@ -57,9 +57,9 @@ cd InvestorChat/InvestorChat.Server
 dotnet run
 \\\
 
-App will be available at \https://localhost:7098\
+App will be available at `https://localhost:7098`.
 
-SQLite database creates automatically at \investorchat.db\ in app directory.
+SQLite database is created automatically at `data/investorchat.db` relative to the server's working directory.
 
 ## ?? Configuration
 
@@ -74,10 +74,10 @@ SQLite database creates automatically at \investorchat.db\ in app directory.
 
 ### Database
 
-- **SQLite** - Automatic, no configuration needed!
-- Database file: \investorchat.db\ (created in app directory)
-- Migrations run automatically on startup
-- Perfect for Render.com Free Tier deployment
+- **SQLite** - created and migrated automatically at startup
+- Database file: `data/investorchat.db` by default; override with `Database__Path`
+- Docker Compose stores the database in a persistent named volume
+- Render's free container storage is ephemeral; use a paid disk for durable user and SSO data
 
 ## ?? Project Structure
 
@@ -114,12 +114,9 @@ docker-compose down -v
 
 ### Production Deployment (Render.com)
 
-See [RENDER_POSTGRES_DEPLOYMENT.md](./RENDER_POSTGRES_DEPLOYMENT.md) for deployment steps. The app requires a separate PostgreSQL database; the Docker container does not include one.
+See [RENDER_SETUP.md](./RENDER_SETUP.md). SQLite runs inside the app container, so no separate database service or connection string is required.
 
-**Quick summary:**
-1. Create a Render PostgreSQL database in the same region as the web service.
-2. Set `ConnectionStrings__DefaultConnection` to the database's Internal Database URL.
-3. Set the required JWT environment variables and redeploy.
+On Render's free plan, the database file is on ephemeral storage and can be lost when the service restarts or redeploys. Use a paid persistent disk if you need durable user and SSO data.
 
 ## ?? Development
 

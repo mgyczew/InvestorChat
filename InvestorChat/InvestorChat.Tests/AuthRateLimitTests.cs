@@ -4,8 +4,18 @@ using Xunit;
 
 namespace InvestorChat.Tests;
 
-public sealed class AuthRateLimitTests(PostgresApiFactory factory) : IClassFixture<PostgresApiFactory>
+public sealed class AuthRateLimitTests : IAsyncLifetime
 {
+    private SqliteApiFactory factory = null!;
+
+    public async Task InitializeAsync()
+    {
+        factory = new SqliteApiFactory();
+        await factory.InitializeAsync();
+    }
+
+    public Task DisposeAsync() => factory.DisposeAsync();
+
     [Fact]
     public async Task LoginRateLimitRejectsExcessiveRequests()
     {

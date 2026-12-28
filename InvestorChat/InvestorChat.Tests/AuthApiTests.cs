@@ -12,8 +12,18 @@ using Xunit;
 
 namespace InvestorChat.Tests;
 
-public sealed class AuthApiTests(PostgresApiFactory factory) : IClassFixture<PostgresApiFactory>
+public sealed class AuthApiTests : IAsyncLifetime
 {
+    private SqliteApiFactory factory = null!;
+
+    public async Task InitializeAsync()
+    {
+        factory = new SqliteApiFactory();
+        await factory.InitializeAsync();
+    }
+
+    public Task DisposeAsync() => factory.DisposeAsync();
+
     [Fact]
     public async Task RegisteredUserCanAuthenticateAndPersistWatchlist()
     {
@@ -127,7 +137,8 @@ public sealed class AuthApiTests(PostgresApiFactory factory) : IClassFixture<Pos
 
         Assert.Equal(HttpStatusCode.Redirect, consumeResponse.StatusCode);
         Assert.StartsWith("/sso/callback?code=", consumeResponse.Headers.Location?.OriginalString);
-        var code = Uri.UnescapeDataString(consumeResponse.Headers.Location!.Query["?code=".Length..]);
+        var location = new Uri(client.BaseAddress!, consumeResponse.Headers.Location!);
+        var code = Uri.UnescapeDataString(location.Query["?code=".Length..]);
 
         using var exchangeResponse = await client.PostAsJsonAsync("/sso/exchange", new { code });
         Assert.Equal(HttpStatusCode.OK, exchangeResponse.StatusCode);
@@ -169,7 +180,7 @@ public sealed class AuthApiTests(PostgresApiFactory factory) : IClassFixture<Pos
     private static string CreatePortfolioHubTicket(string subject)
     {
         var now = DateTimeOffset.UtcNow;
-        var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(PostgresApiFactory.PortfolioHubSsoSecret));
+        var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SqliteApiFactory.PortfolioHubSsoSecret));
         var credentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256);
         var claims = new[]
         {

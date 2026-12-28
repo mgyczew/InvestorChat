@@ -1,42 +1,50 @@
 using InvestorChat.Infrastructure;
 using InvestorChat.Infrastructure.Persistence;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
 using Xunit;
 
 namespace InvestorChat.Tests;
 
 public sealed class DatabaseConnectionConfigurationTests
 {
-    [Theory]
-    [InlineData("ConnectionStrings:DefaultConnection")]
-    [InlineData("DATABASE_URL")]
-    public void AddInfrastructure_ConvertsRenderPostgresUrlToNpgsqlConnectionString(string connectionSetting)
+    [Fact]
+    public async Task AddInfrastructure_UsesSqliteAndAppliesMigrationsByDefault()
     {
+        var databasePath = Path.Combine(Path.GetTempPath(), $"investorchat-{Guid.NewGuid():N}.db");
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                [connectionSetting] = "postgres://deploy%40user:p%40ss%3Aword@internal-host:5432/investorchat",
+                ["Database:Path"] = databasePath,
                 ["Jwt:Key"] = "test-only-key-with-more-than-thirty-two-bytes",
                 ["Jwt:Issuer"] = "InvestorChat.Tests",
                 ["Jwt:Audience"] = "InvestorChat.Tests"
             })
             .Build();
         var services = new ServiceCollection();
+        services.AddLogging();
         services.AddInfrastructure(configuration);
 
-        using var provider = services.BuildServiceProvider();
-        using var scope = provider.CreateScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var connection = new NpgsqlConnectionStringBuilder(dbContext.Database.GetDbConnection().ConnectionString);
+        try
+        {
+            await using var provider = services.BuildServiceProvider();
+            await provider.MigrateDatabaseAsync();
+            await using var scope = provider.CreateAsyncScope();
+            var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        Assert.Equal("internal-host", connection.Host);
-        Assert.Equal(5432, connection.Port);
-        Assert.Equal("investorchat", connection.Database);
-        Assert.Equal("deploy@user", connection.Username);
-        Assert.Equal("p@ss:word", connection.Password);
-        Assert.Equal(SslMode.Require, connection.SslMode);
+            Assert.Equal("Microsoft.EntityFrameworkCore.Sqlite", dbContext.Database.ProviderName);
+            Assert.True(await dbContext.Database.CanConnectAsync());
+            Assert.Empty(await dbContext.Users.ToListAsync());
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (File.Exists(databasePath))
+            {
+                File.Delete(databasePath);
+            }
+        }
     }
 }

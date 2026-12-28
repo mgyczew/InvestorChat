@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
-using Npgsql;
+using Microsoft.Data.Sqlite;
 
 namespace InvestorChat.Infrastructure;
 
@@ -18,13 +18,27 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("DefaultConnection")
-            ?? configuration["DATABASE_URL"];
+        var connectionString = configuration.GetConnectionString("DefaultConnection");
         if (string.IsNullOrWhiteSpace(connectionString))
         {
-            throw new InvalidOperationException("Set ConnectionStrings__DefaultConnection or DATABASE_URL to the PostgreSQL connection details.");
+            var databasePath = configuration["Database:Path"];
+            if (string.IsNullOrWhiteSpace(databasePath))
+            {
+                databasePath = Path.Combine("data", "investorchat.db");
+            }
+
+            if (!string.Equals(databasePath, ":memory:", StringComparison.OrdinalIgnoreCase))
+            {
+                databasePath = Path.GetFullPath(databasePath);
+                var databaseDirectory = Path.GetDirectoryName(databasePath);
+                if (!string.IsNullOrEmpty(databaseDirectory))
+                {
+                    Directory.CreateDirectory(databaseDirectory);
+                }
+            }
+
+            connectionString = new SqliteConnectionStringBuilder { DataSource = databasePath }.ToString();
         }
-        connectionString = NormalizeConnectionString(connectionString);
 
         var jwt = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
             ?? throw new InvalidOperationException("Jwt configuration is required.");
@@ -33,7 +47,7 @@ public static class DependencyInjection
             throw new InvalidOperationException("Jwt:Key must contain at least 32 bytes, and Jwt:Issuer and Jwt:Audience are required.");
         }
 
-        services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IWatchlistRepository, WatchlistRepository>();
@@ -74,29 +88,4 @@ public static class DependencyInjection
         return services;
     }
 
-    private static string NormalizeConnectionString(string connectionString)
-    {
-        if (!Uri.TryCreate(connectionString, UriKind.Absolute, out var databaseUri)
-            || (databaseUri.Scheme != "postgres" && databaseUri.Scheme != "postgresql"))
-        {
-            return connectionString;
-        }
-
-        var userInfo = databaseUri.UserInfo.Split(':', 2);
-        var connectionStringBuilder = new NpgsqlConnectionStringBuilder
-        {
-            Host = databaseUri.Host,
-            Port = databaseUri.IsDefaultPort ? 5432 : databaseUri.Port,
-            Database = Uri.UnescapeDataString(databaseUri.AbsolutePath.TrimStart('/')),
-            Username = Uri.UnescapeDataString(userInfo[0]),
-            SslMode = SslMode.Require
-        };
-
-        if (userInfo.Length > 1)
-        {
-            connectionStringBuilder.Password = Uri.UnescapeDataString(userInfo[1]);
-        }
-
-        return connectionStringBuilder.ConnectionString;
-    }
 }

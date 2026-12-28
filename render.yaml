@@ -10,20 +10,13 @@ services:
     envVars:
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
-      - key: DATABASE_URL
-        fromDatabase:
-          name: investorchat-db
-          property: connectionString
+      - key: Database__Path
+        value: /tmp/investorchat.db
       - key: Jwt__Issuer
         value: InvestorChat
       - key: Jwt__Audience
         value: InvestorChatUsers
       - key: Jwt__Key
         generateValue: true
-
-databases:
-  - name: investorchat-db
-    databaseName: investorchat
-    user: investorchat
-    region: frankfurt
-    plan: free
+      - key: PortfolioHubSso__SharedSecret
+        sync: false
